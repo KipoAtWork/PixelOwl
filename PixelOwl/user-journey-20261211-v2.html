@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 验收流程对比图</title>
+  <style>
+    /* 全局重置与字体定义 */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      writing-mode: horizontal-tb !important;
+    }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      background-color: #f5f7fa;
+      color: #1e293b;
+      line-height: 1.5;
+      padding: 28px 24px;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      transition: background-color 0.2s ease, padding 0.2s ease;
+    }
+
+    /* 外层横向滚动容器，确保窄屏绝不挤压折行 */
+    .viewport-scroll {
+      width: 100%;
+      overflow-x: auto;
+      display: flex;
+      justify-content: center;
+      padding-bottom: 12px;
+    }
+
+    /* 主画布：锁定最小宽度 1200px，最大宽度 1440px */
+    .main-canvas {
+      width: 100%;
+      min-width: 1200px;
+      max-width: 1440px;
+      background-color: #ffffff;
+      border-radius: 18px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.03);
+      padding: 28px 32px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      transition: all 0.2s ease;
+    }
+
+    /* 1. 顶部标题区 */
+    .canvas-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 18px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .title-area {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .main-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: -0.01em;
+    }
+
+    .sub-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      background-color: #f1f5f9;
+      color: #64748b;
+      border: 1px solid #e2e8f0;
+    }
+
+    .clean-toggle-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      background-color: #ffffff;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .clean-toggle-btn:hover {
+      background-color: #f8fafc;
+      border-color: #94a3b8;
+    }
+
+    /* 悬浮退出纯净模式按钮 */
+    .exit-clean-btn {
+      display: none;
+      position: fixed;
+      top: 14px;
+      right: 16px;
+      z-index: 999;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      background-color: rgba(15, 23, 42, 0.82);
+      color: #ffffff;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .exit-clean-btn:hover {
+      background-color: #0f172a;
+    }
+
+    /* 纯净截图模式样式 */
+    body.clean-mode {
+      padding: 0;
+      background-color: #ffffff;
+    }
+
+    body.clean-mode .viewport-scroll {
+      padding-bottom: 0;
+    }
+
+    body.clean-mode .main-canvas {
+      border: none;
+      box-shadow: none;
+      border-radius: 0;
+      padding: 24px 28px;
+    }
+
+    body.clean-mode .clean-toggle-btn {
+      display: none;
+    }
+
+    body.clean-mode .exit-clean-btn {
+      display: inline-flex;
+    }
+
+    /* 泳道头部通用样式 */
+    .lane-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .lane-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .lane-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #0f172a;
+      white-space: nowrap;
+    }
+
+    /* =========================================================
+       2. 第一泳道：传统模式（中性浅灰蓝边框区域）
+       ========================================================= */
+    .lane-trad {
+      background-color: #f4f8fd;
+      border: 1px solid #d7e5f8;
+      border-radius: 16px;
+      padding: 20px 22px;
+    }
+
+    .badge-trad {
+      background-color: #e4effc;
+      color: #2563eb;
+    }
+
+    .trad-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .trad-card {
+      position: relative;
+      min-width: 0;
+      background-color: #ffffff;
+      border: 1px solid #d7e5f8;
+      border-radius: 12px;
+      padding: 14px 10px;
+      box-shadow: 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 4px;
+    }
+
+    /* 传统卡片之间的向右小箭头 */
+    .trad-card:not(:last-child)::after {
+      content: "›";
+      position: absolute;
+      right: -10px;
+      top: 50%;
+      transform: translateY(-52%);
+      font-size: 18px;
+      font-weight: 600;
+      color: #93b8ea;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .trad-num {
+      font-size: 11px;
+      font-weight: 600;
+      color: #94a3b8;
+    }
+
+    .trad-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: #1e293b;
+      white-space: nowrap;
+    }
+
+    /* =========================================================
+       3. 第二泳道：AI 赋能模式（淡米黄大外框区域）
+       ========================================================= */
+    .lane-ai {
+      background-color: #fdf9ee;
+      border: 1px solid #f2e2ba;
+      border-radius: 16px;
+      padding: 20px 22px 22px;
+    }
+
+    .badge-ai {
+      background-color: #fef0c7;
+      color: #b45309;
+    }
+
+    /* 严格横向三栏 Flex 布局：前置区 flex:5 | 中间 64px | 设计师区 flex:3.6 */
+    .ai-three-col {
+      display: flex;
+      flex-direction: row;
+      align-items: stretch;
+      width: 100%;
+    }
+
+    /* 【左侧：视觉弱化的前置流程区】 */
+    .owl-zone {
+      flex: 5;
+      min-width: 0;
+      background-color: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 14px;
+      padding: 16px 16px 18px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .owl-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .badge-owl {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background-color: #e2ede8;
+      color: #47695b;
+    }
+
+    .owl-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    .owl-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      flex: 1;
+      align-items: stretch;
+    }
+
+    .owl-card {
+      position: relative;
+      min-width: 0;
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 8px;
+    }
+
+    /* 前置卡片之间的浅灰右箭头 */
+    .owl-card:not(:last-child)::after {
+      content: "›";
+      position: absolute;
+      right: -8.5px;
+      top: 50%;
+      transform: translateY(-52%);
+      font-size: 16px;
+      font-weight: 600;
+      color: #cbd5e1;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .owl-card-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .owl-step-dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background-color: #e2e8f0;
+      color: #475569;
+      font-size: 10.5px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .owl-card-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #475569;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .owl-card-desc {
+      font-size: 11.5px;
+      color: #64748b;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    /* 【中间衔接：固定宽度 64px】 */
+    .bridge-zone {
+      width: 64px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 4px;
+    }
+
+    .bridge-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background-color: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fcd34d;
+      white-space: nowrap;
+    }
+
+    .bridge-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+      color: #ffffff;
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(245, 158, 11, 0.32);
+      line-height: 1;
+    }
+
+    /* 【右侧：视觉强化的设计师核心验收区（全图视觉重心）】 */
+    .designer-zone {
+      flex: 3.6;
+      min-width: 0;
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      border: 2px solid #f59e0b;
+      border-radius: 14px;
+      padding: 16px 16px 18px;
+      box-shadow: 0 8px 24px -6px rgba(245, 158, 11, 0.22);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .designer-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .badge-designer {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      background-color: #f59e0b;
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(217, 119, 6, 0.25);
+    }
+
+    .designer-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.01em;
+    }
+
+    .designer-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      flex: 1;
+      align-items: stretch;
+    }
+
+    .designer-card {
+      position: relative;
+      min-width: 0;
+      background-color: #ffffff;
+      border: 1.5px solid #fcd34d;
+      border-radius: 11px;
+      padding: 13px 12px;
+      box-shadow: 0 4px 12px -2px rgba(217, 119, 6, 0.12), 0 1px 2px rgba(15, 23, 42, 0.04);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 8px;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .designer-card:hover {
+      border-color: #f59e0b;
+      transform: translateY(-1px);
+    }
+
+    /* 设计师卡片之间的橙色右箭头 */
+    .designer-card:not(:last-child)::after {
+      content: "›";
+      position: absolute;
+      right: -10px;
+      top: 50%;
+      transform: translateY(-52%);
+      font-size: 18px;
+      font-weight: 700;
+      color: #f59e0b;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .designer-card-head {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .designer-step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background-color: #f59e0b;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      flex-shrink: 0;
+      box-shadow: 0 1px 3px rgba(217, 119, 6, 0.3);
+    }
+
+    .designer-card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .designer-card-desc {
+      font-size: 12px;
+      color: #334155;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <!-- 悬浮恢复按钮（仅纯净截图模式可见） -->
+  <button type="button" class="exit-clean-btn" id="exitCleanBtn" onclick="toggleCleanMode()">
+    ✕ 退出纯净模式
+  </button>
+
+  <div class="viewport-scroll">
+    <main class="main-canvas">
+      <!-- 1. 顶部标题区 -->
+      <header class="canvas-header">
+        <div class="title-area">
+          <h1 class="main-title">AI 验收流程</h1>
+          <span class="sub-pill">有设计稿的 UI 样式验收</span>
+        </div>
+        <button type="button" class="clean-toggle-btn" onclick="toggleCleanMode()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
+          </svg>
+          <span>纯净截图模式</span>
+        </button>
+      </header>
+
+      <!-- 2. 第一泳道：传统模式 -->
+      <section class="lane-trad">
+        <div class="lane-header">
+          <span class="lane-badge badge-trad">传统模式</span>
+          <h2 class="lane-title">传统设计师验收流程</h2>
+        </div>
+
+        <div class="trad-grid">
+          <div class="trad-card">
+            <span class="trad-num">01</span>
+            <span class="trad-name">配环境</span>
+          </div>
+          <div class="trad-card">
+            <span class="trad-num">02</span>
+            <span class="trad-name">找场景</span>
+          </div>
+          <div class="trad-card">
+            <span class="trad-num">03</span>
+            <span class="trad-name">逐屏对稿</span>
+          </div>
+          <div class="trad-card">
+            <span class="trad-num">04</span>
+            <span class="trad-name">截图</span>
+          </div>
+          <div class="trad-card">
+            <span class="trad-num">05</span>
+            <span class="trad-name">标注</span>
+          </div>
+          <div class="trad-card">
+            <span class="trad-num">06</span>
+            <span class="trad-name">记录文档</span>
+          </div>
+          <div class="trad-card">
+            <span class="trad-num">07</span>
+            <span class="trad-name">沟通问题</span>
+          </div>
+          <div class="trad-card">
+            <span class="trad-num">08</span>
+            <span class="trad-name">复检</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 第二泳道：AI 赋能模式 -->
+      <section class="lane-ai">
+        <div class="lane-header">
+          <span class="lane-badge badge-ai">AI 赋能模式</span>
+          <h2 class="lane-title">Pixel Owl · AI 验收流程</h2>
+        </div>
+
+        <div class="ai-three-col">
+          <!-- 左侧：视觉弱化的前置流程区 -->
+          <div class="owl-zone">
+            <div class="owl-header">
+              <span class="badge-owl">前置</span>
+              <h3 class="owl-title">Pixel Owl</h3>
+            </div>
+
+            <div class="owl-grid">
+              <div class="owl-card">
+                <div class="owl-card-head">
+                  <span class="owl-step-dot">1</span>
+                  <span class="owl-card-title">功能质检通过</span>
+                </div>
+                <p class="owl-card-desc">E2E 跑业务场景，功能通过后，复用截图与 DOM 进入 UI 验收</p>
+              </div>
+
+              <div class="owl-card">
+                <div class="owl-card-head">
+                  <span class="owl-step-dot">2</span>
+                  <span class="owl-card-title">取数与对齐</span>
+                </div>
+                <p class="owl-card-desc">采集设计稿与页面 DOM/样式，自动筛图对齐</p>
+              </div>
+
+              <div class="owl-card">
+                <div class="owl-card-head">
+                  <span class="owl-step-dot">3</span>
+                  <span class="owl-card-title">检出与定位</span>
+                </div>
+                <p class="owl-card-desc">比对样式差异，结合代码复核去噪定位</p>
+              </div>
+
+              <div class="owl-card">
+                <div class="owl-card-head">
+                  <span class="owl-step-dot">4</span>
+                  <span class="owl-card-title">AI 预修复</span>
+                </div>
+                <p class="owl-card-desc">自动修复高确定性差异，过滤无效干扰项</p>
+              </div>
+
+              <div class="owl-card">
+                <div class="owl-card-head">
+                  <span class="owl-step-dot">5</span>
+                  <span class="owl-card-title">生成报告</span>
+                </div>
+                <p class="owl-card-desc">保留疑难项，输出带复核证据的报告链接</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 中间衔接 -->
+          <div class="bridge-zone">
+            <span class="bridge-pill">输出报告</span>
+            <div class="bridge-circle" aria-label="输出报告">→</div>
+          </div>
+
+          <!-- 右侧：视觉强化的设计师核心验收区 -->
+          <div class="designer-zone">
+            <div class="designer-header">
+              <span class="badge-designer">后续</span>
+              <h3 class="designer-title">设计师使用 AI 验收</h3>
+            </div>
+
+            <div class="designer-grid">
+              <div class="designer-card">
+                <div class="designer-card-head">
+                  <span class="designer-step-badge">1</span>
+                  <span class="designer-card-title">打开报告链接</span>
+                </div>
+                <p class="designer-card-desc">链接直达目标页面，免配验收环境</p>
+              </div>
+
+              <div class="designer-card">
+                <div class="designer-card-head">
+                  <span class="designer-step-badge">2</span>
+                  <span class="designer-card-title">判定疑难问题</span>
+                </div>
+                <p class="designer-card-desc">基于复核证据，标记有效 / 无效</p>
+              </div>
+
+              <div class="designer-card">
+                <div class="designer-card-head">
+                  <span class="designer-step-badge">3</span>
+                  <span class="designer-card-title">AI 修复确认项</span>
+                </div>
+                <p class="designer-card-desc">提交判定结果，自动执行修复与复检</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    function toggleCleanMode() {
+      document.body.classList.toggle('clean-mode');
+    }
+  </script>
+</body>
+</html>
