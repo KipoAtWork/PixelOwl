@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 验收流程 — 全横向单向流与步骤对比</title>
+  <style>
+    :root {
+      --bg-page: #f5f7fa;
+      --bg-card: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --text-subtle: #94a3b8;
+      --border-light: #e2e8f0;
+
+      /* 传统流程配色（中性灰蓝） */
+      --trad-bg: #f8fafc;
+      --trad-border: #cbd5e1;
+      --trad-node-bg: #ffffff;
+      --trad-node-border: #94a3b8;
+      --trad-badge: #475569;
+
+      /* AI 前置流程配色（青绿） */
+      --pre-bg: #f0fdfa;
+      --pre-border: #99f6e4;
+      --pre-accent: #0d9488;
+      --pre-node-bg: #ffffff;
+      --pre-node-border: #5eead4;
+
+      /* 设计师介入配色（琥珀/暖金） */
+      --human-bg: #fffbeb;
+      --human-border: #fde68a;
+      --human-accent: #d97706;
+      --human-node-bg: #ffffff;
+      --human-node-border: #fcd34d;
+
+      /* 对比高亮 */
+      --highlight-red: #dc2626;
+      --highlight-red-bg: #fef2f2;
+      --highlight-green: #059669;
+      --highlight-green-bg: #ecfdf5;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      padding: 28px 24px 48px;
+    }
+
+    .canvas-shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      background: var(--bg-card);
+      border-radius: 16px;
+      box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+      border: 1px solid var(--border-light);
+      padding: 28px 32px 36px;
+    }
+
+    /* 顶部标题栏 */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-light);
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .title-group h1 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title-tag {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--pre-accent);
+      background: var(--pre-bg);
+      border: 1px solid var(--pre-border);
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    .title-group p {
+      margin-top: 6px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-light);
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:hover {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+    }
+
+    .btn.active {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+
+    /* 对比摘要条 */
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .summary-card {
+      border-radius: 10px;
+      padding: 12px 16px;
+      border: 1px solid var(--border-light);
+      background: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .summary-card .label {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .summary-card .val {
+      font-size: 18px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .val-trad { color: #475569; }
+    .val-ai { color: var(--highlight-green); }
+    .val-cut { color: var(--highlight-red); }
+
+    .summary-card .desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: right;
+      max-width: 170px;
+    }
+
+    /* 横向滚动容器，确保小屏也不折行 */
+    .flow-scroll {
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+
+    .flow-board {
+      min-width: 1180px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* 泳道通用样式 */
+    .lane {
+      border-radius: 12px;
+      padding: 16px 18px 18px;
+      border: 1px solid var(--border-light);
+    }
+
+    .lane-trad {
+      background: var(--trad-bg);
+      border-color: var(--trad-border);
+    }
+
+    .lane-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 12px;
+    }
+
+    .lane-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .lane-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 6px;
+      letter-spacing: 0.02em;
+    }
+
+    .badge-trad {
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .badge-pre {
+      background: #ccfbf1;
+      color: #0f766e;
+    }
+
+    .badge-human {
+      background: #fef3c7;
+      color: #b45309;
+    }
+
+    .lane-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .lane-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .lane-stat {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      color: var(--text-main);
+    }
+
+    /* 传统 8 步横向网格 */
+    .trad-track {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .step-card {
+      position: relative;
+      background: #ffffff;
+      border: 1px solid var(--trad-node-border);
+      border-radius: 10px;
+      padding: 10px 10px 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 76px;
+    }
+
+    /* 右侧横向箭头 */
+    .step-card:not(:last-child)::after {
+      content: "→";
+      position: absolute;
+      right: -11px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 14px;
+      font-weight: 700;
+      color: #64748b;
+      z-index: 2;
+      background: var(--trad-bg);
+      line-height: 1;
+      padding: 2px 0;
+    }
+
+    .step-num {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .step-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .step-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* 中间对齐对比标尺 */
+    .align-ruler {
+      display: grid;
+      grid-template-columns: 1.32fr 0.68fr;
+      gap: 16px;
+      align-items: center;
+      padding: 2px 6px;
+    }
+
+    .ruler-box {
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .ruler-auto {
+      background: var(--pre-bg);
+      border: 1px dashed #2dd4bf;
+      color: #0f766e;
+    }
+
+    .ruler-human {
+      background: var(--human-bg);
+      border: 1px dashed #f59e0b;
+      color: #b45309;
+    }
+
+    /* AI 验收双区块横向拼接 */
+    .ai-split-row {
+      display: grid;
+      grid-template-columns: 1.32fr 44px 0.68fr;
+      align-items: stretch;
+    }
+
+    .lane-pre {
+      background: var(--pre-bg);
+      border-color: var(--pre-border);
+    }
+
+    .lane-human {
+      background: var(--human-bg);
+      border-color: var(--human-border);
+    }
+
+    /* 中间连接桥 */
+    .bridge-connector {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      user-select: none;
+    }
+
+    .bridge-label {
+      writing-mode: vertical-rl;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--pre-accent);
+      letter-spacing: 0.08em;
+    }
+
+    .bridge-arrow {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--pre-accent);
+      line-height: 1;
+    }
+
+    /* 前置 4 步横向轨道 */
+    .pre-track {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .pre-card {
+      position: relative;
+      background: var(--pre-node-bg);
+      border: 1.5px solid var(--pre-node-border);
+      border-radius: 10px;
+      padding: 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-height: 118px;
+    }
+
+    .pre-card:not(:last-child)::after {
+      content: "→";
+      position: absolute;
+      right: -13px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--pre-accent);
+      background: var(--pre-bg);
+      padding: 2px 0;
+      z-index: 2;
+    }
+
+    .pre-step-badge {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      font-size: 11px;
+      font-weight: 700;
+      color: #0f766e;
+      background: #ccfbf1;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .pre-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .pre-desc {
+      font-size: 12px;
+      color: #334155;
+      line-height: 1.45;
+    }
+
+    .pre-merge {
+      margin-top: auto;
+      font-size: 11px;
+      color: #0f766e;
+      font-weight: 600;
+    }
+
+    /* 设计师介入 3 步横向轨道 */
+    .human-track {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .human-card {
+      position: relative;
+      background: var(--human-node-bg);
+      border: 1.5px solid var(--human-node-border);
+      border-radius: 10px;
+      padding: 12px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-height: 118px;
+    }
+
+    .human-card:not(:last-child)::after {
+      content: "→";
+      position: absolute;
+      right: -12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--human-accent);
+      background: var(--human-bg);
+      padding: 2px 0;
+      z-index: 2;
+    }
+
+    .human-step-badge {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      font-size: 11px;
+      font-weight: 700;
+      color: #b45309;
+      background: #fef3c7;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .human-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .human-desc {
+      font-size: 11.8px;
+      color: #475569;
+      line-height: 1.45;
+    }
+
+    /* 底部说明区 */
+    .footer-notes {
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-light);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .note-item {
+      background: #f8fafc;
+      border-radius: 8px;
+      padding: 10px 14px;
+      border: 1px solid #edf2f7;
+    }
+
+    .note-item strong {
+      color: var(--text-main);
+    }
+
+    /* 纯净视图模式（隐藏说明与工具栏，方便截图） */
+    body.clean-mode {
+      padding: 16px;
+      background: #ffffff;
+    }
+
+    body.clean-mode .canvas-shell {
+      box-shadow: none;
+      border: none;
+      padding: 12px 16px;
+    }
+
+    body.clean-mode .toolbar,
+    body.clean-mode .footer-notes {
+      display: none;
+    }
+
+    @media (max-width: 900px) {
+      .summary-strip {
+        grid-template-columns: 1fr;
+      }
+      .footer-notes {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas-shell">
+    <div class="header">
+      <div class="title-group">
+        <h1>
+          AI 验收流程对比
+          <span class="title-tag">全横向单向流</span>
+        </h1>
+        <p>适用场景：有设计稿的 UI 样式验收 · 对比传统人工逐屏验收与 Pixel Owl 自动前置 + 设计师聚焦确认</p>
+      </div>
+      <div class="toolbar">
+        <button class="btn" id="toggleNotesBtn" type="button">切换精简说明</button>
+        <button class="btn" id="cleanViewBtn" type="button">纯净截图模式</button>
+      </div>
+    </div>
+
+    <!-- 关键对比摘要 -->
+    <div class="summary-strip">
+      <div class="summary-card">
+        <div>
+          <div class="label">传统设计师验收</div>
+          <div class="val val-trad">8 个人工步骤</div>
+        </div>
+        <div class="desc">从配环境、找场景到截图标注、沟通复检全程人工</div>
+      </div>
+      <div class="summary-card">
+        <div>
+          <div class="label">AI 验收设计师动作</div>
+          <div class="val val-ai">3 个核心步骤</div>
+        </div>
+        <div class="desc">前置 4 步由 Pixel Owl 自动完成，设计师直接看报告裁决</div>
+      </div>
+      <div class="summary-card">
+        <div>
+          <div class="label">设计师操作步骤变化</div>
+          <div class="val val-cut">-5 步（减少 62.5%）</div>
+        </div>
+        <div class="desc">免配验收环境、免手动截图标注，聚焦疑难项与确认</div>
+      </div>
+    </div>
+
+    <!-- 主流程图画布 -->
+    <div class="flow-scroll">
+      <div class="flow-board">
+
+        <!-- 第一泳道：传统设计师验收流程 -->
+        <section class="lane lane-trad">
+          <div class="lane-header">
+            <div class="lane-title-wrap">
+              <span class="lane-badge badge-trad">基线对比</span>
+              <span class="lane-title">传统设计师验收流程</span>
+              <span class="lane-sub">全链路串行人工操作，耗时集中在环境准备、截图对齐与反复沟通</span>
+            </div>
+            <span class="lane-stat">设计师需执行 8 步</span>
+          </div>
+
+          <div class="trad-track">
+            <div class="step-card">
+              <div class="step-num">STEP 01</div>
+              <div class="step-name">配环境</div>
+              <div class="step-hint">拉分支 / 起本地或测试环境</div>
+            </div>
+            <div class="step-card">
+              <div class="step-num">STEP 02</div>
+              <div class="step-name">找场景</div>
+              <div class="step-hint">手动走通业务路径定位页面</div>
+            </div>
+            <div class="step-card">
+              <div class="step-num">STEP 03</div>
+              <div class="step-name">逐屏对稿</div>
+              <div class="step-hint">肉眼对比设计稿与线上样式</div>
+            </div>
+            <div class="step-card">
+              <div class="step-num">STEP 04</div>
+              <div class="step-name">截图</div>
+              <div class="step-hint">截取差异页面与局部视图</div>
+            </div>
+            <div class="step-card">
+              <div class="step-num">STEP 05</div>
+              <div class="step-name">标注</div>
+              <div class="step-hint">标出间距、字号、色值偏差</div>
+            </div>
+            <div class="step-card">
+              <div class="step-num">STEP 06</div>
+              <div class="step-name">记录文档</div>
+              <div class="step-hint">整理问题清单与复现说明</div>
+            </div>
+            <div class="step-card">
+              <div class="step-num">STEP 07</div>
+              <div class="step-name">沟通问题</div>
+              <div class="step-hint">同步研发排查原因并排期</div>
+            </div>
+            <div class="step-card">
+              <div class="step-num">STEP 08</div>
+              <div class="step-name">复检</div>
+              <div class="step-hint">重新配环境/走场景验证修复</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 左右分担对齐标尺 -->
+        <div class="align-ruler">
+          <div class="ruler-box ruler-auto">
+            <span>↓ 左侧区域：Pixel Owl 自动完成（出报告前）</span>
+            <span>4 步自动流水线</span>
+          </div>
+          <div class="ruler-box ruler-human">
+            <span>↓ 右侧区域：设计师介入确认（出报告后）</span>
+            <span>仅需 3 步</span>
+          </div>
+        </div>
+
+        <!-- 第二泳道组：Pixel Owl 前置 + 设计师使用 AI 验收（全横向拼接） -->
+        <div class="ai-split-row">
+
+          <!-- 左块：前置 Pixel Owl 出报告前做什么（合并为 4 个横向步骤） -->
+          <section class="lane lane-pre">
+            <div class="lane-header">
+              <div class="lane-title-wrap">
+                <span class="lane-badge badge-pre">前置自动</span>
+                <span class="lane-title">Pixel Owl 出报告前做什么</span>
+              </div>
+              <span class="lane-stat">自动执行 · 4 步</span>
+            </div>
+
+            <div class="pre-track">
+              <div class="pre-card">
+                <span class="pre-step-badge">① 取数与对齐</span>
+                <div class="pre-title">跑场景与采集数据</div>
+                <div class="pre-desc">E2E 跑通业务场景（已有场景则复用步骤与截图），采集设计稿、页面 DOM 与样式。</div>
+                <div class="pre-merge">整合：场景执行 + 取数 + 预处理</div>
+              </div>
+
+              <div class="pre-card">
+                <span class="pre-step-badge">② 检出与定位</span>
+                <div class="pre-title">样式比对与代码复核</div>
+                <div class="pre-desc">完成对齐与样式校验，结合代码复核过滤噪点并定位真实差异与疑难项。</div>
+                <div class="pre-merge">整合：比对验样式 + 代码复核定位</div>
+              </div>
+
+              <div class="pre-card">
+                <span class="pre-step-badge">③ AI 预修复</span>
+                <div class="pre-title">先修明确项，留疑难项</div>
+                <div class="pre-desc">对高置信度明确差异自动执行第一轮修复；无法自动裁断的疑难项保留待人工。</div>
+                <div class="pre-merge">整合：AI 先修一轮 + 疑难留待人工</div>
+              </div>
+
+              <div class="pre-card">
+                <span class="pre-step-badge">④ 生成报告</span>
+                <div class="pre-title">输出可直达验收报告</div>
+                <div class="pre-desc">汇总预修复结果、疑难待确认项与复核证据，生成可直接打开的报告链接。</div>
+                <div class="pre-merge">输出：报告链接 + 证据</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 中间横向衔接箭头 -->
+          <div class="bridge-connector" title="报告就绪，交由设计师介入">
+            <span class="bridge-label">出报告</span>
+            <span class="bridge-arrow">→</span>
+          </div>
+
+          <!-- 右块：后续 设计师使用 AI 验收（3 个横向步骤） -->
+          <section class="lane lane-human">
+            <div class="lane-header">
+              <div class="lane-title-wrap">
+                <span class="lane-badge badge-human">设计师介入</span>
+                <span class="lane-title">设计师使用 AI 验收</span>
+              </div>
+              <span class="lane-stat">设计师仅 3 步</span>
+            </div>
+
+            <div class="human-track">
+              <div class="human-card">
+                <span class="human-step-badge">① 打开报告</span>
+                <div class="human-title">链接直达免配环境</div>
+                <div class="human-desc">直接打开报告链接查看结果，无需本地配环境或手动找场景。</div>
+              </div>
+
+              <div class="human-card">
+                <span class="human-step-badge">② 判定问题</span>
+                <div class="human-title">依据证据标记有效/无效</div>
+                <div class="human-desc">对照截图与复核证据快速裁决疑难项与预检结果，标记有效或无效。</div>
+              </div>
+
+              <div class="human-card">
+                <span class="human-step-badge">③ AI 修复确认项</span>
+                <div class="human-title">提交判定后自动修复</div>
+                <div class="human-desc">提交判定结果后由 AI 执行对应修复，减少人工来回沟通与重复截图。</div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部精简说明 -->
+    <div class="footer-notes" id="footerNotes">
+      <div class="note-item">
+        <strong>前置合并说明：</strong>将原“E2E 跑场景 → 取数 → 预处理 → 比对 → 代码复核 → AI 先修一轮 → 疑难留待人工 → 出报告”归纳为 <strong>4 个横向阶段</strong>，既保留了“复用已有 E2E 场景/截图”“代码复核去噪”“先自动修一轮再处理疑难项”的关键机制，又避免了折线跳转。
+      </div>
+      <div class="note-item">
+        <strong>对比阅读建议：</strong>上方传统流程体现的是设计师从零搭环境到反复复检的<strong>8 步人工链路</strong>；下方通过横向对齐展示 AI 接管前置准备与首轮预修后，设计师只需完成<strong>打开报告 → 判定问题 → 触发修复确认项</strong>3 步。
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const toggleNotesBtn = document.getElementById('toggleNotesBtn');
+    const cleanViewBtn = document.getElementById('cleanViewBtn');
+    const footerNotes = document.getElementById('footerNotes');
+
+    toggleNotesBtn.addEventListener('click', () => {
+      const isHidden = footerNotes.style.display === 'none';
+      footerNotes.style.display = isHidden ? '' : 'none';
+      toggleNotesBtn.classList.toggle('active', !isHidden);
+      toggleNotesBtn.textContent = isHidden ? '切换精简说明' : '显示底部说明';
+    });
+
+    cleanViewBtn.addEventListener('click', () => {
+      const isClean = document.body.classList.toggle('clean-mode');
+      cleanViewBtn.classList.toggle('active', isClean);
+      cleanViewBtn.textContent = isClean ? '退出纯净模式' : '纯净截图模式';
+    });
+  </script>
+</body>
+</html>
